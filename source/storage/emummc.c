@@ -64,7 +64,9 @@ void emummc_load_cfg()
 					if (!strcmp("enabled", kv->key))
 						emu_cfg.enabled = atoi(kv->val);
 					else if (!strcmp("sector", kv->key))
-						emu_cfg.sector = strtol(kv->val, NULL, 16);
+						// strtol clamps at 0x7FFFFFFF and sign-extends into the u64 field,
+						// which breaks partition emuMMC placed past 1 TiB (e.g. on 2TB SD cards).
+						emu_cfg.sector = (u32)strtoul(kv->val, NULL, 16);
 					else if (!strcmp("id", kv->key))
 						emu_cfg.id = strtol(kv->val, NULL, 16);
 					else if (!strcmp("path", kv->key))
@@ -83,6 +85,7 @@ bool emummc_set_path(char *path)
 	FIL fp;
 	bool found = false;
 
+	emu_cfg.sector = 0; // raw_based stores a 32-bit sector; clear the upper half.
 	strcpy(emu_cfg.emummc_file_based_path, path);
 	strcat(emu_cfg.emummc_file_based_path, "/raw_based");
 
